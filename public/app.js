@@ -143,6 +143,8 @@ const taskFromApi = (task) => ({
   status: UI_STATUS[task.status] || 'todo',
   due: dateOnly(task.prazo),
   assignee: task.responsavelNome || '',
+  // Adiciona para pegar o campo do banco e usar no front/back
+  reference: task.referencia ?? '',
   category: task.categoria || 'Tarefa',
   cover: Boolean(task.destaque),
   comments: (task.comentarios || []).map((comment) => ({
@@ -159,6 +161,8 @@ const taskToApi = (task) => ({
   prazo: task.due || null,
   projeto: task.projectId,
   responsavelNome: task.assignee,
+  // Adiciona para pegar o campo do front/back e salvar no banco
+  referencia: task.reference ?? '',
   categoria: task.category || 'Tarefa',
   destaque: Boolean(task.cover),
   comentarios: task.comments.map((comment) => ({ autorNome: comment.author, texto: comment.text, data: comment.createdAt })),
@@ -401,6 +405,8 @@ function openTask(id, status = 'todo') {
   form.elements.status.value = task?.status || status;
   form.elements.due.value = task?.due || relativeDate(3);
   form.elements.assignee.value = task?.assignee || '';
+  // Adiciona para colocar o valor do campo se for edição, se não é vazio
+  form.elements.reference.value = task?.reference ?? '';
   $('#task-dialog-title').textContent = task ? 'Detalhes da tarefa' : 'Nova tarefa';
   $('#save-task').textContent = task ? 'Salvar alterações' : 'Criar tarefa';
   $('#delete-task').hidden = !task;
@@ -409,7 +415,7 @@ function openTask(id, status = 'todo') {
     const comments = document.createElement('section');
     comments.className = 'comments-section';
     comments.innerHTML = `<h3>Comentários <span class="category">${task.comments.length}</span></h3><div id="comments-list">${commentsMarkup(task)}</div><div class="comment-input"><textarea id="new-comment" rows="2" maxlength="1000" placeholder="Deixe uma ideia ou atualização..." aria-label="Novo comentário"></textarea><button class="button button-light" type="button" data-action="add-comment" data-id="${escapeHTML(task.id)}" aria-label="Enviar comentário">${icon('arrow')}</button></div>`;
-    $('.form-note', form).before(comments);
+    $('.modal-footer', form).before(comments); //outra correção
   }
   $('#task-dialog').showModal();
   form.elements.title.focus();
@@ -587,7 +593,18 @@ $('#task-form').addEventListener('submit', async (event) => {
   if (!fields.title.value.trim()) { fields.title.setCustomValidity('Dê um título para a tarefa.'); fields.title.reportValidity(); return; }
   if (!getProject(fields.projectId.value)) { toast('Selecione um projeto válido.', true); return; }
   const existing = data.tasks.find((task) => task.id === fields.id.value);
-  const values = { title: fields.title.value.trim(), description: fields.description.value.trim(), projectId: fields.projectId.value, priority: fields.priority.value, status: fields.status.value, due: fields.due.value, assignee: fields.assignee.value.trim() };
+  // Só quebrou a linha e adicionou uma
+  const values = {
+    title: fields.title.value.trim(),
+    description: fields.description.value.trim(),
+    projectId: fields.projectId.value,
+    priority: fields.priority.value,
+    status: fields.status.value,
+    due: fields.due.value,
+    assignee: fields.assignee.value.trim(),
+    // Linha adicionada para pegar o valor escrito no campo do form e salvar em values
+    reference: fields.reference.value.trim(),
+  };
   if (existing) Object.assign(existing, values);
   else data.tasks.push({ ...values, id: makeId(), category: 'Tarefa', comments: [], createdAt: new Date().toISOString() });
   if (state.projectId !== 'all' && state.projectId !== values.projectId) state.projectId = values.projectId;

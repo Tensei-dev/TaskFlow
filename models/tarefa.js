@@ -43,6 +43,13 @@ const tarefaSchema = new mongoose.Schema(
     // Extras
     responsavel: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario" },
     responsavelNome: { type: String, trim: true, default: "" },
+    // Adiciona o atributo referencia no banco, com tipo e algumas regras
+    referencia: {
+      type: String,
+      trim: true,
+      maxlength: 60,
+      default: "",
+    },
     categoria: { type: String, trim: true, default: "Tarefa" },
     destaque: { type: Boolean, default: false },
     comentarios: [comentarioSchema],
